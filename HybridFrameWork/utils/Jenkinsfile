@@ -53,6 +53,7 @@ pipeline {
             bat 'npm ci'
         }
     }
+    }
     stage('🤖 Install Playwright Browsers & Dependencies') {
       steps {
         powershell 'npx playwright install --with-deps'
