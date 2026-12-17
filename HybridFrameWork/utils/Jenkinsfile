@@ -49,11 +49,13 @@ pipeline {
     }
     stage('📦 Install Dependencies') {
       steps {
-        dir('HybridFrameWork') {
+       dir('HybridFrameWork') {
+            bat 'node --version'
+            bat 'npm --version'
             bat 'npm ci'
         }
     }
-    }
+}
     stage('🤖 Install Playwright Browsers & Dependencies') {
             steps {
                 dir('HybridFrameWork') {
