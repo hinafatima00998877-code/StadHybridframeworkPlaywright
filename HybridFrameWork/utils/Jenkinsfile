@@ -18,8 +18,12 @@ pipeline {
   agent any
   tools {
     git 'Default'
+    nodejs 'nodejs'
   }
-  options { timestamps() }
+  options { 
+    timestamps()
+    skipDefaultCheckout()
+  }
   parameters {
     choice(
       name: 'TEST_SUITE',
@@ -50,6 +54,8 @@ pipeline {
     stage('📦 Install Dependencies') {
       steps {
        dir('HybridFrameWork') {
+            bat 'where node'
+            bat 'where npm'
             bat 'node --version'
             bat 'npm --version'
             bat 'npm ci'
@@ -60,11 +66,18 @@ pipeline {
             steps {
                 dir('HybridFrameWork') {
                     bat 'npx playwright install'
-
-                    bat 'if exist .env.example copy /Y .env.example .env'
+                  
+                    bat '''
+                        if not exist .env (
+                            if exist .env.example (
+                                copy /Y .env.example .env
+                            )
+                        )
+                    '''
                 }
             }
         }
+
     
     stage('▶️ Run Playwright Tests') {
             steps {
@@ -82,59 +95,57 @@ pipeline {
     }
   post {
     always {
-      archiveArtifacts artifacts: 'reports/**,custom-report/**,allure-results/**', allowEmptyArchive: true
-      junit testResults: 'reports/results.xml', allowEmptyResults: true
-      
+       archiveArtifacts(
+                artifacts: 'HybridFrameWork/reports/**,HybridFrameWork/custom-report/**,HybridFrameWork/allure-results/**',
+                allowEmptyArchive: true
+            )
+      junit(
+                testResults: 'HybridFrameWork/reports/results.xml',
+                allowEmptyResults: true
+            )
 script {
-    if (fileExists('HybridFrameWork/allure-results')) {
-        allure includeProperties: false,
-               results: [[path: 'HybridFrameWork/allure-results']]
-    } else {
-        echo 'No Allure results available.'
-    }
-}
+                def allureExists = bat(
+                    script: '@if exist "HybridFrameWork\\allure-results\\*.json" (exit /b 0) else (exit /b 1)',
+                    returnStatus: true
+                )
 
-      publishHTML([
-        allowMissing: true,
-        alwaysLinkToLastBuild: true,
-        keepAll: true,
-        reportDir: 'reports',
-        reportFiles: 'index.html',
-        reportName: 'Playwright HTML Report'
-      ])
-      publishHTML([
-        allowMissing: true,
-        alwaysLinkToLastBuild: true,
-        keepAll: true,
-        reportDir: 'custom-report',
-        reportFiles: '*.html',
-        reportName: 'Custom Test Report'
-      ])
-      emailext(
-        subject: "Jenkins Build: ${env.JOB_NAME} #${env.BUILD_NUMBER} - ${currentBuild.currentResult}",
-        body: """
-            <h2>Playwright Test Execution Report</h2>
-            <p><b>Job:</b> ${env.JOB_NAME}</p>
-            <p><b>Build:</b> #${env.BUILD_NUMBER}</p>
-            <p><b>Status:</b> ${currentBuild.currentResult}</p>
-            <p><b>Test Suite:</b> ${params.TEST_SUITE}</p>
-            <p><b>Browser:</b> ${params.BROWSER}</p>
-            <p>
-              <a href="${env.BUILD_URL}">Open Jenkins Build</a> |
-              <a href="${env.BUILD_URL}Playwright_20HTML_20Report">Open Playwright HTML Report</a> |
-              <a href="${env.BUILD_URL}Custom_20Test_20Report">Open Custom Report</a>
-            </p>
-        """,
-        to: "RECIVER_EMAIL_ADDRESS", //Replace with the recipient's email address
-        from: "SENDER_EMAIL_ADDRESS", //Replace with the sender's email address
-        replyTo: "RECIVER_EMAIL_ADDRESS",  //Replace with the recipient's email address
-        mimeType: "text/html" //Defines the format of the email body. text/html allows HTML formatting (tables, colors, bold text, links, etc.).
-      )
+                if (allureExists == 0) {
+                    allure(
+                        includeProperties: false,
+                        results: [[
+                            path: 'HybridFrameWork/allure-results'
+                        ]]
+                    )
+                } else {
+                    echo 'No Allure results available.'
+                }
+            }
+
+            publishHTML([
+                allowMissing: true,
+                alwaysLinkToLastBuild: true,
+                keepAll: true,
+                reportDir: 'HybridFrameWork/reports',
+                reportFiles: 'index.html',
+                reportName: 'Playwright HTML Report'
+            ])
+
+            publishHTML([
+                allowMissing: true,
+                alwaysLinkToLastBuild: true,
+                keepAll: true,
+                reportDir: 'HybridFrameWork/custom-report',
+                reportFiles: '*.html',
+                reportName: 'Custom Test Report'
+            ])
+        }
+
+        success {
+            echo 'Playwright pipeline completed successfully.'
+        }
+
+        failure {
+            echo 'Pipeline failed. Please check the console output.'
+        }
     }
-    success {
-      script {
-        powershell 'Remove-Item -Recurse -Force allure-results'
-      }
-    }
-  }
 }
