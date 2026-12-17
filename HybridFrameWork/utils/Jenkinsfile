@@ -82,7 +82,16 @@ pipeline {
     always {
       archiveArtifacts artifacts: 'reports/**,custom-report/**,allure-results/**', allowEmptyArchive: true
       junit testResults: 'reports/results.xml', allowEmptyResults: true
-      allure includeProperties: false, results: [[path: 'allure-results']]
+      
+script {
+    if (fileExists('HybridFrameWork/allure-results')) {
+        allure includeProperties: false,
+               results: [[path: 'HybridFrameWork/allure-results']]
+    } else {
+        echo 'No Allure results available.'
+    }
+}
+
       publishHTML([
         allowMissing: true,
         alwaysLinkToLastBuild: true,
