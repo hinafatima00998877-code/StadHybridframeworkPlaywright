@@ -55,23 +55,29 @@ pipeline {
     }
     }
     stage('🤖 Install Playwright Browsers & Dependencies') {
-      steps {
-        powershell 'npx playwright install --with-deps'
-        powershell 'Copy-Item .env.example .env -ErrorAction SilentlyContinue'
-      }
-    }
+            steps {
+                dir('HybridFrameWork') {
+                    bat 'npx playwright install'
+
+                    bat 'if exist .env.example copy /Y .env.example .env'
+                }
+            }
+        }
     
     stage('▶️ Run Playwright Tests') {
-      steps {
-        script {
-          def suite = params.TEST_SUITE
-          def browserFlag = "--project=${params.BROWSER}"
-          def modeFlag = params.MODE == 'headed' ? '--headed' : ''
-          powershell "npm run ${suite} -- ${browserFlag} ${modeFlag}"
+            steps {
+                dir('HybridFrameWork') {
+                    script {
+                        def suite = params.TEST_SUITE
+                        def browserFlag = "--project=${params.BROWSER}"
+                        def modeFlag = params.MODE == 'headed' ? '--headed' : ''
+
+                        bat "npm run ${suite} -- ${browserFlag} ${modeFlag}"
+                    }
+                }
+            }
         }
-      }
     }
-  }
   post {
     always {
       archiveArtifacts artifacts: 'reports/**,custom-report/**,allure-results/**', allowEmptyArchive: true
