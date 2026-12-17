@@ -49,8 +49,9 @@ pipeline {
     }
     stage('📦 Install Dependencies') {
       steps {
-         powershell 'npm ci'
-      }
+        dir('HybridFrameWork') {
+            bat 'npm ci'
+        }
     }
     stage('🤖 Install Playwright Browsers & Dependencies') {
       steps {
